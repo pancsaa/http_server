@@ -1,40 +1,44 @@
-import fs = require("fs")
+import * as http from "node:http";
+import * as dotenv from "dotenv";
+import { fileURLToPath } from "node:url";
+import * as path from "node:path";
+import * as fs from "node:fs/promises";
 
-const createNumber=(value: number)=>{
-    return Math.floor(Math.random()*value)+1
-}
+dotenv.config()
 
-const setNumberList=(value:number,v:number,createNumber: (v:number)=>number): number[]=>{
-    const t:number[]=[]
-    for(let i =0; i<value;i++){
-        t.push(createNumber(v))
+const PORT=process.env.PORT!||3000;
+const LOCALHOST=process.env.LOCALHOST! ||"localhost";
+
+const server =http.createServer( async (req,res)=>{
+    //console.log("Kérés url: "+req.url);
+    //console.log(`A kérés fejléce: ${req.headers}`);
+    console.log(`A kérés methódusa(http): ${req.method}`);
+    console.log(`A projekt server.js fájl url-je: ${import.meta.url}`)
+
+    //Statikus állomány (most az index.html) útvonala:
+    const __filename=fileURLToPath(import.meta.url)
+    //console.log(`filename: ${__filename}`);
+    const __dirname= path.dirname(__filename);
+    const indexPath=path.join(__dirname,"index.html")
+    //console.log(indexPath);
+
+
+    /* res.statusCode=200;
+    res.setHeader("Content-Type", "application/json");
+    res.write("Ez egy egyszerű http-server üzenete.\n")
+    res.end("Helló itt a server!") */
+
+    const html= await fs.readFile(indexPath);
+    if(req.url==="/" && req.method==="GET"){
+        res.writeHead(200,{"Content-Type": "text/html; charset=utf-8"})
+        res.end(html)
+    }else{
+        res.statusCode=404;
+        res.end("Page not found!")
     }
-    return t;
-}
+})
 
-const numbers= setNumberList(100,5,createNumber);
-console.log(numbers);
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+server.listen(3000, ()=>{
+    console.log(`The server is running on http://${LOCALHOST}:${PORT}`);
+})
 
-const setNumberList2=(count:number, v:number, createNumber: (v:number)=>number):number[]=>{
-    return Array.from({length: count}, item=> createNumber(v))
-}
-
-const numbers2= setNumberList2(100,5,createNumber);
-console.log(numbers2);
-
-/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-type Stat =Record<number, number>
-const statistic: Stat={};
-
-//statistic["1000"]=59
-for(let v of numbers){
-    if(v in statistic){
-        statistic[v]!+=1
-    }
-    else{
-        statistic[v]=1;
-    }
-}
-console.log(statistic);
